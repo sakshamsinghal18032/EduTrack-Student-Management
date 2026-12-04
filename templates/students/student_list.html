@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+
+{% block title %}Students Directory{% endblock %}
+{% block page_title %}Student Management Directory{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Students</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Directory</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  <div class="btn-group">
+    {% if request.user.role == 'admin' %}
+      <a href="{% url 'students:create' %}" class="btn btn-primary btn-sm">
+        <i class="fa-solid fa-user-plus"></i> Add Student
+      </a>
+      <a href="{% url 'students:export_csv' %}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-file-csv"></i> Export CSV
+      </a>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block content %}
+<!-- Search & Filter Card -->
+<div class="filter-card">
+  <form method="GET" class="filter-form">
+    <div class="filter-group" style="flex: 2; min-width: 240px;">
+      <label class="form-label"><i class="fa-solid fa-magnifying-glass"></i> Search</label>
+      <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search by name, enrollment no, or email..." data-table-search="studentsTable">
+    </div>
+
+    <div class="filter-group">
+      <label class="form-label">Department</label>
+      <select name="department" class="form-select">
+        <option value="">-- All Departments --</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}" {% if selected_department == dept %}selected{% endif %}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label class="form-label">Semester</label>
+      <select name="semester" class="form-select">
+        <option value="">-- All Semesters --</option>
+        {% for sem in semesters %}
+          <option value="{{ sem }}" {% if selected_semester|stringformat:"s" == sem|stringformat:"s" %}selected{% endif %}>Semester {{ sem }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-filter"></i> Filter
+      </button>
+      {% if search_query or selected_department or selected_semester %}
+        <a href="{% url 'students:list' %}" class="btn btn-outline" title="Reset Filters">
+          <i class="fa-solid fa-rotate-left"></i>
+        </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Students Table Card -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-user-graduate"></i>
+      <span>Enrolled Students ({{ total_count }})</span>
+    </h3>
+  </div>
+
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table table-striped" id="studentsTable">
+        <thead>
+          <tr>
+            <th>Enrollment No</th>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Department</th>
+            <th>Semester</th>
+            <th>Attendance %</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in page_obj %}
+            {% with att=student.get_attendance_percentage %}
+              <tr>
+                <td>
+                  <a href="{% url 'students:detail' pk=student.pk %}" style="font-family: monospace; font-weight: 700;">
+                    {{ student.enrollment_number }}
+                  </a>
+                </td>
+                <td>
+                  <div style="font-weight: 600; color: var(--navy);">{{ student.get_full_name }}</div>
+                  <small style="color: var(--gray-500);">{{ student.phone }}</small>
+                </td>
+                <td>{{ student.user.email }}</td>
+                <td><span class="badge badge-navy">{{ student.department }}</span></td>
+                <td>Sem {{ student.current_semester }}</td>
+                <td>
+                  <span class="badge {% if att >= 75 %}badge-success{% elif att >= 60 %}badge-warning{% else %}badge-danger{% endif %}">
+                    {{ att }}%
+                  </span>
+                </td>
+                <td>
+                  <div class="btn-group">
+                    <a href="{% url 'students:detail' pk=student.pk %}" class="btn btn-outline btn-sm" title="View Profile">
+                      <i class="fa-solid fa-eye"></i>
+                    </a>
+                    <a href="{% url 'students:report' pk=student.pk %}" class="btn btn-outline btn-sm" title="Performance Report">
+                      <i class="fa-solid fa-chart-line"></i>
+                    </a>
+                    {% if request.user.role == 'admin' %}
+                      <a href="{% url 'students:update' pk=student.pk %}" class="btn btn-outline btn-sm" title="Edit Student">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                      </a>
+                      <a href="{% url 'students:delete' pk=student.pk %}" class="btn btn-outline btn-sm" style="color: var(--danger);" title="Delete Student">
+                        <i class="fa-solid fa-trash-can"></i>
+                      </a>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endwith %}
+          {% empty %}
+            <tr>
+              <td colspan="7" style="text-align: center; color: var(--gray-500); padding: 3rem;">
+                <i class="fa-solid fa-user-slash fa-2x" style="margin-bottom: 0.75rem; color: var(--gray-300);"></i>
+                <div>No students match the criteria.</div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% include 'partials/_pagination.html' %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+
+{% block title %}Examinations & Assessments{% endblock %}
+{% block page_title %}Examinations & Assessments{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Examinations</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Schedule</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  <div class="btn-group">
+    {% if request.user.role == 'faculty' or request.user.role == 'admin' %}
+      <a href="{% url 'examinations:create' %}" class="btn btn-primary btn-sm">
+        <i class="fa-solid fa-plus"></i> Schedule Exam
+      </a>
+      <a href="{% url 'examinations:export_csv' %}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-file-csv"></i> Export Results
+      </a>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block content %}
+<!-- Filter Card -->
+<div class="filter-card">
+  <form method="GET" class="filter-form">
+    <div class="filter-group" style="flex: 2; min-width: 240px;">
+      <label class="form-label">Subject</label>
+      <select name="subject" class="form-select">
+        <option value="">-- All Subjects --</option>
+        {% for s in subjects %}
+          <option value="{{ s.pk }}" {% if selected_subject|stringformat:"s" == s.pk|stringformat:"s" %}selected{% endif %}>
+            {{ s.code }} — {{ s.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label class="form-label">Assessment Type</label>
+      <select name="exam_type" class="form-select">
+        <option value="">-- All Types --</option>
+        {% for t in exam_types %}
+          <option value="{{ t }}" {% if selected_type == t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-filter"></i> Filter
+      </button>
+      {% if selected_subject or selected_type %}
+        <a href="{% url 'examinations:list' %}" class="btn btn-outline" title="Reset Filters">
+          <i class="fa-solid fa-rotate-left"></i>
+        </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Examinations Table -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-file-signature"></i>
+      <span>Examinations ({{ total_count }})</span>
+    </h3>
+  </div>
+
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Examination Name</th>
+            <th>Subject</th>
+            <th>Type</th>
+            <th>Date</th>
+            <th>Total Marks</th>
+            <th>Passing Marks</th>
+            <th>Graded Count</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for exam in page_obj %}
+            <tr>
+              <td><strong>{{ exam.name }}</strong></td>
+              <td>
+                <span class="badge badge-navy" style="font-family: monospace;">{{ exam.subject.code }}</span>
+                <span style="font-size: 0.85rem; color: var(--gray-600); margin-left: 4px;">{{ exam.subject.name }}</span>
+              </td>
+              <td><span class="badge badge-secondary">{{ exam.exam_type }}</span></td>
+              <td>{{ exam.date|date:"M d, Y" }}</td>
+              <td><strong>{{ exam.total_marks }}</strong></td>
+              <td>{{ exam.passing_marks }}</td>
+              <td><span class="badge badge-teal">{{ exam.marks_count }} Submissions</span></td>
+              <td>
+                <div class="btn-group">
+                  <a href="{% url 'examinations:results' pk=exam.pk %}" class="btn btn-outline btn-sm" title="View Results & Analytics">
+                    <i class="fa-solid fa-square-poll-vertical"></i> Results
+                  </a>
+                  {% if request.user.role == 'faculty' and exam.subject.faculty == request.user.faculty_profile or request.user.role == 'admin' %}
+                    <a href="{% url 'examinations:marks_entry' pk=exam.pk %}" class="btn btn-primary btn-sm" title="Record Student Marks">
+                      <i class="fa-solid fa-pen"></i> Marks
+                    </a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="8" style="text-align: center; color: var(--gray-500); padding: 3rem;">
+                <i class="fa-solid fa-file-pen fa-2x" style="margin-bottom: 0.75rem; color: var(--gray-300);"></i>
+                <div>No examinations scheduled matching your criteria.</div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% include 'partials/_pagination.html' %}
+  </div>
+</div>
+{% endblock %}

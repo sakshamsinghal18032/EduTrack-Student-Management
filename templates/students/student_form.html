@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <a href="{% url 'students:list' %}">Students</a>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>{% if is_edit %}Edit{% else %}New{% endif %}</span>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto;">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fa-solid fa-user-pen"></i>
+        <span>{{ title }}</span>
+      </h3>
+      <a href="{% url 'students:list' %}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-arrow-left"></i> Back to Directory
+      </a>
+    </div>
+
+    <div class="card-body">
+      <form method="POST" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if not is_edit %}
+          <!-- User Credentials Section (Create Only) -->
+          <h4 style="font-size: 1.05rem; color: var(--navy); margin-bottom: 1.25rem; border-bottom: 1px solid var(--gray-200); padding-bottom: 0.5rem;">
+            <i class="fa-solid fa-key" style="color: var(--teal); margin-right: 6px;"></i> System Login Credentials
+          </h4>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="{{ form.username.id_for_label }}">Username *</label>
+              {{ form.username }}
+              {% if form.username.errors %}<div class="form-error">{{ form.username.errors.0 }}</div>{% endif %}
+              <div class="form-text">Unique username for system login</div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="{{ form.password.id_for_label }}">Temporary Password *</label>
+              {{ form.password }}
+              {% if form.password.errors %}<div class="form-error">{{ form.password.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Basic User Information -->
+        <h4 style="font-size: 1.05rem; color: var(--navy); margin: 1.5rem 0 1.25rem; border-bottom: 1px solid var(--gray-200); padding-bottom: 0.5rem;">
+          <i class="fa-solid fa-id-card" style="color: var(--teal); margin-right: 6px;"></i> Personal Information
+        </h4>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.first_name.id_for_label }}">First Name *</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}<div class="form-error">{{ form.first_name.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.last_name.id_for_label }}">Last Name *</label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}<div class="form-error">{{ form.last_name.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.email.id_for_label }}">Email Address *</label>
+            {{ form.email }}
+            {% if form.email.errors %}<div class="form-error">{{ form.email.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.date_of_birth.id_for_label }}">Date of Birth *</label>
+            {{ form.date_of_birth }}
+            {% if form.date_of_birth.errors %}<div class="form-error">{{ form.date_of_birth.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.gender.id_for_label }}">Gender *</label>
+            {{ form.gender }}
+            {% if form.gender.errors %}<div class="form-error">{{ form.gender.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.blood_group.id_for_label }}">Blood Group *</label>
+            {{ form.blood_group }}
+            {% if form.blood_group.errors %}<div class="form-error">{{ form.blood_group.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <!-- Academic Information -->
+        <h4 style="font-size: 1.05rem; color: var(--navy); margin: 1.5rem 0 1.25rem; border-bottom: 1px solid var(--gray-200); padding-bottom: 0.5rem;">
+          <i class="fa-solid fa-graduation-cap" style="color: var(--teal); margin-right: 6px;"></i> Academic Enrollment
+        </h4>
+        <div class="form-grid-3">
+          {% if not is_edit %}
+            <div class="form-group">
+              <label class="form-label" for="{{ form.enrollment_number.id_for_label }}">Enrollment Number *</label>
+              {{ form.enrollment_number }}
+              {% if form.enrollment_number.errors %}<div class="form-error">{{ form.enrollment_number.errors.0 }}</div>{% endif %}
+              <div class="form-text">e.g. CS20230001 (2-4 letters + 4-10 digits)</div>
+            </div>
+          {% endif %}
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.department.id_for_label }}">Department *</label>
+            {{ form.department }}
+            {% if form.department.errors %}<div class="form-error">{{ form.department.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.current_semester.id_for_label }}">Current Semester (1-8) *</label>
+            {{ form.current_semester }}
+            {% if form.current_semester.errors %}<div class="form-error">{{ form.current_semester.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.admission_date.id_for_label }}">Admission Date *</label>
+            {{ form.admission_date }}
+            {% if form.admission_date.errors %}<div class="form-error">{{ form.admission_date.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <!-- Contact & Guardian -->
+        <h4 style="font-size: 1.05rem; color: var(--navy); margin: 1.5rem 0 1.25rem; border-bottom: 1px solid var(--gray-200); padding-bottom: 0.5rem;">
+          <i class="fa-solid fa-address-book" style="color: var(--teal); margin-right: 6px;"></i> Contact & Guardian Information
+        </h4>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.phone.id_for_label }}">Student Phone *</label>
+            {{ form.phone }}
+            {% if form.phone.errors %}<div class="form-error">{{ form.phone.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.guardian_name.id_for_label }}">Guardian Full Name *</label>
+            {{ form.guardian_name }}
+            {% if form.guardian_name.errors %}<div class="form-error">{{ form.guardian_name.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.guardian_phone.id_for_label }}">Guardian Phone *</label>
+            {{ form.guardian_phone }}
+            {% if form.guardian_phone.errors %}<div class="form-error">{{ form.guardian_phone.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.address.id_for_label }}">Residential Address *</label>
+          {{ form.address }}
+          {% if form.address.errors %}<div class="form-error">{{ form.address.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 2rem; border-top: 1px solid var(--gray-200); padding-top: 1.25rem;">
+          <a href="{% url 'students:list' %}" class="btn btn-outline">
+            <i class="fa-solid fa-xmark"></i> Cancel
+          </a>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-check"></i> {% if is_edit %}Save Changes{% else %}Create Student{% endif %}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ student.get_full_name }} ({{ student.enrollment_number }}){% endblock %}
+{% block page_title %}{{ student.get_full_name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <a href="{% url 'students:list' %}">Students</a>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>{{ student.enrollment_number }}</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  <div class="btn-group">
+    <a href="{% url 'students:report' pk=student.pk %}" class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-file-invoice"></i> Performance Report
+    </a>
+    {% if request.user.role == 'admin' %}
+      <a href="{% url 'students:update' pk=student.pk %}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-pen-to-square"></i> Edit
+      </a>
+      <a href="{% url 'students:delete' pk=student.pk %}" class="btn btn-outline btn-sm" style="color: var(--danger);">
+        <i class="fa-solid fa-trash-can"></i> Delete
+      </a>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block content %}
+<!-- Quick Metric Cards -->
+<div class="stats-grid">
+  <div class="stat-card {% if attendance_percentage >= 75 %}success{% elif attendance_percentage >= 60 %}warning{% else %}danger{% endif %}">
+    <div class="stat-content">
+      <span class="stat-label">Attendance Record</span>
+      <span class="stat-value">{{ attendance_percentage }}%</span>
+      <span class="stat-subtext">Overall across all enrolled subjects</span>
+    </div>
+    <div class="stat-icon {% if attendance_percentage >= 75 %}success{% elif attendance_percentage >= 60 %}warning{% else %}danger{% endif %}">
+      <i class="fa-solid fa-calendar-check"></i>
+    </div>
+  </div>
+
+  <div class="stat-card teal">
+    <div class="stat-content">
+      <span class="stat-label">Weighted GPA</span>
+      <span class="stat-value">{{ gpa }}</span>
+      <span class="stat-subtext">10.0 Scale based on credits</span>
+    </div>
+    <div class="stat-icon teal">
+      <i class="fa-solid fa-award"></i>
+    </div>
+  </div>
+
+  <div class="stat-card navy">
+    <div class="stat-content">
+      <span class="stat-label">Exam Average</span>
+      <span class="stat-value">{{ overall_percentage }}%</span>
+      <span class="stat-subtext">Aggregate score in assessments</span>
+    </div>
+    <div class="stat-icon navy">
+      <i class="fa-solid fa-chart-line"></i>
+    </div>
+  </div>
+
+  <div class="stat-card warning">
+    <div class="stat-content">
+      <span class="stat-label">Enrolled Courses</span>
+      <span class="stat-value">{{ enrolled_subjects.count }}</span>
+      <span class="stat-subtext">{{ student.department }} • Semester {{ student.current_semester }}</span>
+    </div>
+    <div class="stat-icon warning">
+      <i class="fa-solid fa-book-open"></i>
+    </div>
+  </div>
+</div>
+
+<!-- Personal & Academic Details Card -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-id-card"></i>
+      <span>Student Profile & Bio</span>
+    </h3>
+    <span class="badge badge-teal" style="font-family: monospace; font-size: 0.9rem;">
+      {{ student.enrollment_number }}
+    </span>
+  </div>
+  <div class="card-body">
+    <div class="form-grid-3" style="margin-bottom: 1.5rem;">
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Full Name</label>
+        <div style="font-weight: 600; color: var(--navy); font-size: 1.05rem;">{{ student.get_full_name }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Email Address</label>
+        <div style="font-weight: 500;">{{ student.user.email }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Phone Number</label>
+        <div style="font-weight: 500;">{{ student.phone }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Department</label>
+        <div><span class="badge badge-navy">{{ student.department }}</span></div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Semester</label>
+        <div style="font-weight: 600;">Semester {{ student.current_semester }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Admission Date</label>
+        <div style="font-weight: 500;">{{ student.admission_date|date:"F d, Y" }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Date of Birth</label>
+        <div style="font-weight: 500;">{{ student.date_of_birth|date:"F d, Y" }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Gender</label>
+        <div style="font-weight: 500;">{{ student.gender }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Blood Group</label>
+        <div><span class="badge badge-danger">{{ student.blood_group }}</span></div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Guardian Name</label>
+        <div style="font-weight: 500;">{{ student.guardian_name }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Guardian Phone</label>
+        <div style="font-weight: 500;">{{ student.guardian_phone }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Residential Address</label>
+        <div style="font-weight: 500; font-size: 0.88rem;">{{ student.address }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Enrolled Subjects Table -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-book-bookmark"></i>
+      <span>Enrolled Courses</span>
+    </h3>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Course Name</th>
+            <th>Credits</th>
+            <th>Semester</th>
+            <th>Instructor</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for subj in enrolled_subjects %}
+            <tr>
+              <td><strong>{{ subj.code }}</strong></td>
+              <td>{{ subj.name }}</td>
+              <td>{{ subj.credits }}</td>
+              <td>Sem {{ subj.semester }}</td>
+              <td>{{ subj.faculty.get_full_name|default:'Unassigned' }}</td>
+              <td>
+                <a href="{% url 'subjects:detail' pk=subj.pk %}" class="btn btn-outline btn-sm">
+                  <i class="fa-solid fa-eye"></i> View Subject
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--gray-500); padding: 2rem;">Student is not enrolled in any subjects yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

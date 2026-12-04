@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block title %}Curriculum Subjects{% endblock %}
+{% block page_title %}Subjects & Curriculum{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Subjects</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Catalog</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  {% if request.user.role == 'admin' %}
+    <a href="{% url 'subjects:create' %}" class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-plus"></i> Add Subject
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Search & Filter Card -->
+<div class="filter-card">
+  <form method="GET" class="filter-form">
+    <div class="filter-group" style="flex: 2; min-width: 240px;">
+      <label class="form-label"><i class="fa-solid fa-magnifying-glass"></i> Search</label>
+      <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search by course code, name, or faculty..." data-table-search="subjectsTable">
+    </div>
+
+    <div class="filter-group">
+      <label class="form-label">Department</label>
+      <select name="department" class="form-select">
+        <option value="">-- All Departments --</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}" {% if selected_department == dept %}selected{% endif %}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label class="form-label">Semester</label>
+      <select name="semester" class="form-select">
+        <option value="">-- All Semesters --</option>
+        {% for sem in semesters %}
+          <option value="{{ sem }}" {% if selected_semester|stringformat:"s" == sem|stringformat:"s" %}selected{% endif %}>Semester {{ sem }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-filter"></i> Filter
+      </button>
+      {% if search_query or selected_department or selected_semester %}
+        <a href="{% url 'subjects:list' %}" class="btn btn-outline" title="Reset Filters">
+          <i class="fa-solid fa-rotate-left"></i>
+        </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Subjects Table Card -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-book-bookmark"></i>
+      <span>Curriculum Courses ({{ total_count }})</span>
+    </h3>
+  </div>
+
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table table-striped" id="subjectsTable">
+        <thead>
+          <tr>
+            <th>Course Code</th>
+            <th>Course Name</th>
+            <th>Credits</th>
+            <th>Semester</th>
+            <th>Department</th>
+            <th>Instructor</th>
+            <th>Enrolled</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for subj in page_obj %}
+            <tr>
+              <td>
+                <a href="{% url 'subjects:detail' pk=subj.pk %}" style="font-family: monospace; font-weight: 700; color: var(--teal);">
+                  {{ subj.code }}
+                </a>
+                {% if subj.id in enrolled_ids %}
+                  <span class="badge badge-success" style="font-size: 0.65rem;">Enrolled</span>
+                {% endif %}
+              </td>
+              <td><strong>{{ subj.name }}</strong></td>
+              <td><span class="badge badge-navy">{{ subj.credits }} Credits</span></td>
+              <td>Semester {{ subj.semester }}</td>
+              <td>{{ subj.department }}</td>
+              <td>
+                {% if subj.faculty %}
+                  <span style="font-weight: 500; color: var(--navy);">{{ subj.faculty.get_full_name }}</span>
+                {% else %}
+                  <span style="color: var(--gray-400); font-style: italic;">Unassigned</span>
+                {% endif %}
+              </td>
+              <td><span class="badge badge-teal">{{ subj.enrolled_count }} Students</span></td>
+              <td>
+                <div class="btn-group">
+                  <a href="{% url 'subjects:detail' pk=subj.pk %}" class="btn btn-outline btn-sm" title="View Details">
+                    <i class="fa-solid fa-eye"></i>
+                  </a>
+                  {% if request.user.role == 'admin' %}
+                    <a href="{% url 'subjects:update' pk=subj.pk %}" class="btn btn-outline btn-sm" title="Edit Subject">
+                      <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                    <a href="{% url 'subjects:delete' pk=subj.pk %}" class="btn btn-outline btn-sm" style="color: var(--danger);" title="Delete Subject">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </a>
+                  {% elif request.user.role == 'faculty' and subj.faculty == request.user.faculty_profile %}
+                    <a href="{% url 'attendance:mark' %}?subject={{ subj.pk }}" class="btn btn-primary btn-sm" title="Mark Attendance">
+                      <i class="fa-solid fa-clipboard-check"></i>
+                    </a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="8" style="text-align: center; color: var(--gray-500); padding: 3rem;">
+                <i class="fa-solid fa-book fa-2x" style="margin-bottom: 0.75rem; color: var(--gray-300);"></i>
+                <div>No curriculum subjects match the filters.</div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% include 'partials/_pagination.html' %}
+  </div>
+</div>
+{% endblock %}

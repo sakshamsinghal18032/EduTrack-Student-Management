@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Enter Marks: {{ examination.name }}{% endblock %}
+{% block page_title %}Marks Register — {{ examination.name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <a href="{% url 'examinations:list' %}">Examinations</a>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Marks Entry</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'examinations:results' pk=examination.pk %}" class="btn btn-outline btn-sm">
+    <i class="fa-solid fa-square-poll-vertical"></i> View Results
+  </a>
+{% endblock %}
+
+{% block content %}
+<!-- Exam Details Banner -->
+<div class="card" style="background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%); color: #fff; border: none; margin-bottom: 1.75rem;">
+  <div class="card-body" style="padding: 1.5rem 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <div style="color: var(--teal); font-weight: 600; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.5px;">
+          {{ examination.subject.code }} • {{ examination.exam_type }}
+        </div>
+        <h2 style="color: #fff; font-size: 1.45rem; margin: 4px 0;">{{ examination.name }}</h2>
+        <div style="color: var(--gray-300); font-size: 0.88rem;">
+          Conducted on {{ examination.date|date:"F d, Y" }} • Course: {{ examination.subject.name }}
+        </div>
+      </div>
+      <div style="display: flex; gap: 1.5rem; text-align: center;">
+        <div style="background: rgba(255,255,255,0.08); padding: 0.75rem 1.25rem; border-radius: var(--radius-md);">
+          <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--gray-400);">Maximum Marks</div>
+          <div style="font-size: 1.6rem; font-weight: 700; color: #fff; font-family: var(--font-heading);">
+            {{ examination.total_marks }}
+          </div>
+        </div>
+        <div style="background: rgba(255,255,255,0.08); padding: 0.75rem 1.25rem; border-radius: var(--radius-md);">
+          <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--gray-400);">Passing Cutoff</div>
+          <div style="font-size: 1.6rem; font-weight: 700; color: var(--teal); font-family: var(--font-heading);">
+            {{ examination.passing_marks }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Marks Entry Form -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-pen-to-square"></i>
+      <span>Candidate Marks Register ({{ total_students }} Enrolled)</span>
+    </h3>
+  </div>
+
+  <div class="card-body">
+    <form method="POST">
+      {% csrf_token %}
+
+      <div class="table-responsive">
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th style="width: 50px;">#</th>
+              <th>Enrollment No</th>
+              <th>Student Name</th>
+              <th style="width: 180px;">Marks Obtained (0 - {{ examination.total_marks }})</th>
+              <th style="width: 100px;">Current Grade</th>
+              <th>Remarks / Feedback</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in students_marks %}
+              {% with student=item.student mark=item.mark grade=item.grade remarks=item.remarks %}
+                <tr>
+                  <td>{{ forloop.counter }}</td>
+                  <td>
+                    <strong style="font-family: monospace;">{{ student.enrollment_number }}</strong>
+                  </td>
+                  <td>
+                    <div style="font-weight: 600; color: var(--navy);">{{ student.get_full_name }}</div>
+                  </td>
+                  <td>
+                    <input type="number" step="0.5" min="0" max="{{ examination.total_marks }}" name="marks_{{ student.pk }}" value="{{ mark }}" class="form-control" placeholder="0 - {{ examination.total_marks }}">
+                  </td>
+                  <td>
+                    {% if grade %}
+                      <span class="badge badge-teal" style="font-size: 0.85rem; font-weight: 700;">{{ grade }}</span>
+                    {% else %}
+                      <span style="color: var(--gray-400);">—</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <input type="text" name="remarks_{{ student.pk }}" value="{{ remarks }}" class="form-control" placeholder="Optional comments...">
+                  </td>
+                </tr>
+              {% endwith %}
+            {% empty %}
+              <tr>
+                <td colspan="6" style="text-align: center; color: var(--gray-500); padding: 3rem;">
+                  No students are enrolled in this subject.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if students_marks %}
+        <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem; border-top: 1px solid var(--gray-200); padding-top: 1.25rem;">
+          <a href="{% url 'examinations:list' %}" class="btn btn-outline">
+            <i class="fa-solid fa-xmark"></i> Cancel
+          </a>
+          <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2rem; font-size: 1rem;">
+            <i class="fa-solid fa-floppy-disk"></i> Submit & Save Marks
+          </button>
+        </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <a href="{% url 'subjects:list' %}">Subjects</a>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>{% if is_edit %}Edit{% else %}New{% endif %}</span>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 860px; margin: 0 auto;">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fa-solid fa-book-bookmark"></i>
+        <span>{{ title }}</span>
+      </h3>
+      <a href="{% url 'subjects:list' %}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-arrow-left"></i> Back to Catalog
+      </a>
+    </div>
+
+    <div class="card-body">
+      <form method="POST" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.code.id_for_label }}">Subject Code *</label>
+            {{ form.code }}
+            {% if form.code.errors %}<div class="form-error">{{ form.code.errors.0 }}</div>{% endif %}
+            <div class="form-text">e.g. CS201 (2-4 letters followed by 3-4 digits)</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.name.id_for_label }}">Course Name *</label>
+            {{ form.name }}
+            {% if form.name.errors %}<div class="form-error">{{ form.name.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.credits.id_for_label }}">Credit Units (1-6) *</label>
+            {{ form.credits }}
+            {% if form.credits.errors %}<div class="form-error">{{ form.credits.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.semester.id_for_label }}">Semester (1-8) *</label>
+            {{ form.semester }}
+            {% if form.semester.errors %}<div class="form-error">{{ form.semester.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.department.id_for_label }}">Department *</label>
+            {{ form.department }}
+            {% if form.department.errors %}<div class="form-error">{{ form.department.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.faculty.id_for_label }}">Lead Instructor / Faculty</label>
+            {{ form.faculty }}
+            {% if form.faculty.errors %}<div class="form-error">{{ form.faculty.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 1.25rem;">
+          <label class="form-label" for="{{ form.students.id_for_label }}">
+            <i class="fa-solid fa-users" style="color: var(--teal); margin-right: 4px;"></i> Enrolled Students
+          </label>
+          {{ form.students }}
+          {% if form.students.errors %}<div class="form-error">{{ form.students.errors.0 }}</div>{% endif %}
+          <div class="form-text">{{ form.students.help_text }}</div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 2rem; border-top: 1px solid var(--gray-200); padding-top: 1.25rem;">
+          <a href="{% url 'subjects:list' %}" class="btn btn-outline">
+            <i class="fa-solid fa-xmark"></i> Cancel
+          </a>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-check"></i> {% if is_edit %}Update Subject{% else %}Create Subject{% endif %}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

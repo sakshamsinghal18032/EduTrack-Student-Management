@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In{% endblock %}
+
+{% block full_content %}
+<div class="login-body">
+  <div class="login-card">
+    <div class="login-header">
+      <div style="display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+        <div class="brand-icon" style="width: 44px; height: 44px; font-size: 1.35rem;">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <span style="font-family: var(--font-heading); font-size: 1.75rem; font-weight: 700; color: var(--navy);">EduTrack</span>
+      </div>
+      <p style="color: var(--gray-500); font-size: 0.92rem; margin: 0;">Smart Student Management System</p>
+    </div>
+
+    <div class="login-body-content">
+      {% include 'partials/_messages.html' %}
+
+      <form method="POST" action="{% url 'accounts:login' %}">
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label class="form-label" for="id_username">
+            <i class="fa-solid fa-user fa-sm" style="color: var(--teal); margin-right: 4px;"></i> Username
+          </label>
+          {{ form.username }}
+          {% if form.username.errors %}
+            <div class="form-error">{{ form.username.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+          <label class="form-label" for="id_password">
+            <i class="fa-solid fa-lock fa-sm" style="color: var(--teal); margin-right: 4px;"></i> Password
+          </label>
+          {{ form.password }}
+          {% if form.password.errors %}
+            <div class="form-error">{{ form.password.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem; font-size: 0.95rem;">
+          <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In to Portal
+        </button>
+      </form>
+
+      <!-- Demo Accounts Helper Box -->
+      <div class="demo-credentials-box">
+        <div style="font-weight: 600; color: var(--navy); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
+          <i class="fa-solid fa-key" style="color: var(--teal);"></i> Demo Accounts for Evaluation:
+        </div>
+        <div class="demo-cred-row">
+          <span>👑 <strong>Admin:</strong> admin</span>
+          <span>admin123</span>
+        </div>
+        <div class="demo-cred-row">
+          <span>👨‍🏫 <strong>Faculty:</strong> prof.sharma</span>
+          <span>faculty123</span>
+        </div>
+        <div class="demo-cred-row">
+          <span>👨‍🎓 <strong>Student:</strong> rahul.kumar</span>
+          <span>student123</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

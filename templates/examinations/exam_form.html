@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <a href="{% url 'examinations:list' %}">Examinations</a>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>{% if is_edit %}Edit{% else %}Schedule{% endif %}</span>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fa-solid fa-file-signature"></i>
+        <span>{{ title }}</span>
+      </h3>
+      <a href="{% url 'examinations:list' %}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-arrow-left"></i> Back to List
+      </a>
+    </div>
+
+    <div class="card-body">
+      <form method="POST" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="form-grid-2">
+          <div class="form-group" style="grid-column: span 2;">
+            <label class="form-label" for="{{ form.name.id_for_label }}">Examination Title *</label>
+            {{ form.name }}
+            {% if form.name.errors %}<div class="form-error">{{ form.name.errors.0 }}</div>{% endif %}
+            <div class="form-text">e.g. Midterm Examination 1, Quiz 2: Trees & Graphs</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.subject.id_for_label }}">Course / Subject *</label>
+            {{ form.subject }}
+            {% if form.subject.errors %}<div class="form-error">{{ form.subject.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.exam_type.id_for_label }}">Assessment Type *</label>
+            {{ form.exam_type }}
+            {% if form.exam_type.errors %}<div class="form-error">{{ form.exam_type.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.date.id_for_label }}">Examination Date *</label>
+            {{ form.date }}
+            {% if form.date.errors %}<div class="form-error">{{ form.date.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.total_marks.id_for_label }}">Maximum Total Marks *</label>
+            {{ form.total_marks }}
+            {% if form.total_marks.errors %}<div class="form-error">{{ form.total_marks.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.passing_marks.id_for_label }}">Passing Marks *</label>
+            {{ form.passing_marks }}
+            {% if form.passing_marks.errors %}<div class="form-error">{{ form.passing_marks.errors.0 }}</div>{% endif %}
+            <div class="form-text">Must be less than or equal to total marks</div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 2rem; border-top: 1px solid var(--gray-200); padding-top: 1.25rem;">
+          <a href="{% url 'examinations:list' %}" class="btn btn-outline">
+            <i class="fa-solid fa-xmark"></i> Cancel
+          </a>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-calendar-check"></i> Schedule Examination
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block title %}Mark Attendance{% endblock %}
+{% block page_title %}Daily Attendance Register{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Attendance</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Mark Attendance</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'attendance:report' %}" class="btn btn-outline btn-sm">
+    <i class="fa-solid fa-chart-column"></i> View Reports
+  </a>
+{% endblock %}
+
+{% block content %}
+<!-- Subject and Date Selector Form -->
+<div class="filter-card">
+  <form method="GET" class="filter-form">
+    <div class="filter-group" style="flex: 2; min-width: 260px;">
+      <label class="form-label"><i class="fa-solid fa-book-bookmark"></i> Select Course / Subject *</label>
+      <select name="subject" class="form-select" onchange="this.form.submit();" required>
+        <option value="">-- Choose Subject to Mark Attendance --</option>
+        {% for subj in available_subjects %}
+          <option value="{{ subj.pk }}" {% if selected_subject.pk == subj.pk %}selected{% endif %}>
+            {{ subj.code }} — {{ subj.name }} (Sem {{ subj.semester }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label class="form-label"><i class="fa-solid fa-calendar"></i> Attendance Date *</label>
+      <input type="date" name="date" value="{{ selected_date_str }}" max="{{ max_date }}" class="form-control" onchange="this.form.submit();" required>
+    </div>
+
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-arrows-rotate"></i> Load Register
+      </button>
+    </div>
+  </form>
+</div>
+
+{% if selected_subject %}
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">
+          <i class="fa-solid fa-clipboard-user"></i>
+          <span>{{ selected_subject.code }} — {{ selected_subject.name }}</span>
+        </h3>
+        <small style="color: var(--gray-500);">
+          Register for {{ selected_date|date:"l, F d, Y" }} • {{ students_with_status|length }} Enrolled Students
+        </small>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="btn-group">
+        <button type="button" id="markAllPresentBtn" class="btn btn-outline btn-sm" style="color: var(--success); border-color: var(--success);">
+          <i class="fa-solid fa-check-double"></i> Mark All Present
+        </button>
+        <button type="button" id="markAllAbsentBtn" class="btn btn-outline btn-sm" style="color: var(--danger); border-color: var(--danger);">
+          <i class="fa-solid fa-xmark"></i> Mark All Absent
+        </button>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="subject_id" value="{{ selected_subject.pk }}">
+        <input type="hidden" name="attendance_date" value="{{ selected_date_str }}">
+
+        <div class="table-responsive">
+          <table class="table table-striped">
+            <thead>
+              <tr>
+                <th style="width: 60px;">#</th>
+                <th>Enrollment No</th>
+                <th>Student Name</th>
+                <th>Overall Course Attendance</th>
+                <th style="text-align: center; width: 340px;">Attendance Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in students_with_status %}
+                {% with student=item.student status=item.status att=item.student.get_attendance_percentage %}
+                  <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>
+                      <strong style="font-family: monospace;">{{ student.enrollment_number }}</strong>
+                    </td>
+                    <td>
+                      <div style="font-weight: 600; color: var(--navy);">{{ student.get_full_name }}</div>
+                      <small style="color: var(--gray-500);">{{ student.user.email }}</small>
+                    </td>
+                    <td>
+                      <span class="badge {% if att >= 75 %}badge-success{% elif att >= 60 %}badge-warning{% else %}badge-danger{% endif %}">
+                        {{ att }}%
+                      </span>
+                    </td>
+                    <td style="text-align: center;">
+                      <div style="display: inline-flex; gap: 1.25rem; background: var(--gray-50); padding: 0.4rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--gray-200);">
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem; color: #065f46; font-weight: 600;">
+                          <input type="radio" name="status_{{ student.pk }}" value="Present" {% if status == 'Present' %}checked{% endif %}>
+                          Present
+                        </label>
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem; color: #92400e; font-weight: 600;">
+                          <input type="radio" name="status_{{ student.pk }}" value="Late" {% if status == 'Late' %}checked{% endif %}>
+                          Late
+                        </label>
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem; color: #991b1b; font-weight: 600;">
+                          <input type="radio" name="status_{{ student.pk }}" value="Absent" {% if status == 'Absent' %}checked{% endif %}>
+                          Absent
+                        </label>
+                      </div>
+                    </td>
+                  </tr>
+                {% endwith %}
+              {% empty %}
+                <tr>
+                  <td colspan="5" style="text-align: center; color: var(--gray-500); padding: 3rem;">
+                    No students enrolled in this course.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if students_with_status %}
+          <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem; border-top: 1px solid var(--gray-200); padding-top: 1.25rem;">
+            <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2rem; font-size: 1rem;">
+              <i class="fa-solid fa-floppy-disk"></i> Save Attendance Register
+            </button>
+          </div>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+{% else %}
+  <div class="card" style="text-align: center; padding: 4rem 2rem;">
+    <i class="fa-solid fa-clipboard-check fa-3x" style="color: var(--teal); margin-bottom: 1rem;"></i>
+    <h3 style="color: var(--navy); margin-bottom: 0.5rem;">Select Course & Date to Mark Attendance</h3>
+    <p style="color: var(--gray-500); max-width: 480px; margin: 0 auto;">
+      Choose an assigned course and the teaching date from the top filter bar above to open the student attendance register.
+    </p>
+  </div>
+{% endif %}
+{% endblock %}

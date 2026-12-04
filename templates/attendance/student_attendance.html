@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+
+{% block title %}My Attendance Record{% endblock %}
+{% block page_title %}Attendance Record: {{ student.get_full_name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Attendance</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Personal Ledger</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'students:report' pk=student.pk %}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-file-invoice"></i> Academic Report
+  </a>
+{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card {% if overall_pct >= 75 %}success{% elif overall_pct >= 60 %}warning{% else %}danger{% endif %}">
+    <div class="stat-content">
+      <span class="stat-label">Overall Attendance</span>
+      <span class="stat-value">{{ overall_pct }}%</span>
+      <span class="stat-subtext">
+        {% if overall_pct >= 75 %}
+          Above the mandatory 75% threshold
+        {% else %}
+          Below the required 75% cutoff
+        {% endif %}
+      </span>
+    </div>
+    <div class="stat-icon {% if overall_pct >= 75 %}success{% elif overall_pct >= 60 %}warning{% else %}danger{% endif %}">
+      <i class="fa-solid fa-calendar-check"></i>
+    </div>
+  </div>
+
+  <div class="stat-card teal">
+    <div class="stat-content">
+      <span class="stat-label">Present Sessions</span>
+      <span class="stat-value">{{ total_pres }}</span>
+      <span class="stat-subtext">Full attendance days</span>
+    </div>
+    <div class="stat-icon teal">
+      <i class="fa-solid fa-check"></i>
+    </div>
+  </div>
+
+  <div class="stat-card warning">
+    <div class="stat-content">
+      <span class="stat-label">Late Sessions (0.5)</span>
+      <span class="stat-value">{{ total_late }}</span>
+      <span class="stat-subtext">Counted as half-day credit</span>
+    </div>
+    <div class="stat-icon warning">
+      <i class="fa-solid fa-clock"></i>
+    </div>
+  </div>
+
+  <div class="stat-card danger">
+    <div class="stat-content">
+      <span class="stat-label">Absent Days</span>
+      <span class="stat-value">{{ total_abs }}</span>
+      <span class="stat-subtext">Out of {{ total_classes }} total lectures</span>
+    </div>
+    <div class="stat-icon danger">
+      <i class="fa-solid fa-xmark"></i>
+    </div>
+  </div>
+</div>
+
+<!-- Per Subject Breakdown Cards -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-book-bookmark"></i>
+      <span>Course-by-Course Attendance</span>
+    </h3>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Course Code</th>
+            <th>Course Name</th>
+            <th>Instructor</th>
+            <th>Present</th>
+            <th>Late</th>
+            <th>Absent</th>
+            <th>Total Classes</th>
+            <th>Attendance %</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in subject_breakdowns %}
+            <tr>
+              <td><strong>{{ b.subject.code }}</strong></td>
+              <td>{{ b.subject.name }}</td>
+              <td>{{ b.subject.faculty.get_full_name|default:'Unassigned' }}</td>
+              <td><span style="color: var(--success); font-weight: 600;">{{ b.present }}</span></td>
+              <td><span style="color: var(--warning); font-weight: 600;">{{ b.late }}</span></td>
+              <td><span style="color: var(--danger); font-weight: 600;">{{ b.absent }}</span></td>
+              <td>{{ b.total }}</td>
+              <td>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <div class="progress" style="flex: 1; min-width: 60px;">
+                    <div class="progress-bar {% if b.percentage >= 75 %}success{% elif b.percentage >= 60 %}warning{% else %}danger{% endif %}" style="width: {{ b.percentage }}%;"></div>
+                  </div>
+                  <span style="font-weight: 700;">{{ b.percentage }}%</span>
+                </div>
+              </td>
+              <td>
+                {% if b.percentage >= 75 %}
+                  <span class="badge badge-success">Eligible</span>
+                {% elif b.percentage >= 60 %}
+                  <span class="badge badge-warning">Borderline</span>
+                {% else %}
+                  <span class="badge badge-danger">Debarred</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="9" style="text-align: center; color: var(--gray-500); padding: 2rem;">No courses enrolled.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

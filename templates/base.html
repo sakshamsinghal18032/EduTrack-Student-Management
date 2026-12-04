@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}EduTrack{% endblock %} — Smart Student Management System</title>
+  
+  <!-- Google Fonts: Inter & Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Chart.js 4.x -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Custom Design System CSS & Favicon -->
+  {% load static %}
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
+  <link rel="alternate icon" href="{% static 'images/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+  {% block full_content %}
+  <div class="app-layout">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="app-sidebar" id="appSidebar">
+      <div class="sidebar-header">
+        <a href="{% url 'dashboard:dashboard' %}" class="brand-logo">
+          <div class="brand-icon">
+            <i class="fa-solid fa-graduation-cap"></i>
+          </div>
+          <span>EduTrack</span>
+          <span class="brand-badge">SaaS</span>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-title">Overview</div>
+        <a href="{% url 'dashboard:dashboard' %}" class="nav-item {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Dashboard</span>
+        </a>
+
+        {% if request.user.role == 'admin' %}
+          <div class="nav-section-title">Administration</div>
+          <a href="{% url 'students:list' %}" class="nav-item {% if request.resolver_match.app_name == 'students' and request.resolver_match.url_name != 'report' %}active{% endif %}">
+            <i class="fa-solid fa-user-graduate"></i>
+            <span>Students</span>
+          </a>
+          <a href="{% url 'faculty:list' %}" class="nav-item {% if request.resolver_match.app_name == 'faculty' %}active{% endif %}">
+            <i class="fa-solid fa-chalkboard-user"></i>
+            <span>Faculty</span>
+          </a>
+          <a href="{% url 'subjects:list' %}" class="nav-item {% if request.resolver_match.app_name == 'subjects' %}active{% endif %}">
+            <i class="fa-solid fa-book-bookmark"></i>
+            <span>Subjects</span>
+          </a>
+
+          <div class="nav-section-title">Academics</div>
+          <a href="{% url 'attendance:report' %}" class="nav-item {% if request.resolver_match.app_name == 'attendance' %}active{% endif %}">
+            <i class="fa-solid fa-calendar-check"></i>
+            <span>Attendance</span>
+          </a>
+          <a href="{% url 'examinations:list' %}" class="nav-item {% if request.resolver_match.app_name == 'examinations' %}active{% endif %}">
+            <i class="fa-solid fa-file-signature"></i>
+            <span>Examinations</span>
+          </a>
+        {% elif request.user.role == 'faculty' %}
+          <div class="nav-section-title">Academic Duties</div>
+          <a href="{% url 'subjects:list' %}" class="nav-item {% if request.resolver_match.app_name == 'subjects' %}active{% endif %}">
+            <i class="fa-solid fa-book-bookmark"></i>
+            <span>My Subjects</span>
+          </a>
+          <a href="{% url 'attendance:mark' %}" class="nav-item {% if request.resolver_match.app_name == 'attendance' and request.resolver_match.url_name == 'mark' %}active{% endif %}">
+            <i class="fa-solid fa-clipboard-user"></i>
+            <span>Mark Attendance</span>
+          </a>
+          <a href="{% url 'attendance:report' %}" class="nav-item {% if request.resolver_match.app_name == 'attendance' and request.resolver_match.url_name == 'report' %}active{% endif %}">
+            <i class="fa-solid fa-chart-column"></i>
+            <span>Attendance Reports</span>
+          </a>
+          <a href="{% url 'examinations:list' %}" class="nav-item {% if request.resolver_match.app_name == 'examinations' %}active{% endif %}">
+            <i class="fa-solid fa-file-signature"></i>
+            <span>Examinations</span>
+          </a>
+          <a href="{% url 'students:list' %}" class="nav-item {% if request.resolver_match.app_name == 'students' %}active{% endif %}">
+            <i class="fa-solid fa-user-graduate"></i>
+            <span>Directory</span>
+          </a>
+        {% elif request.user.role == 'student' %}
+          <div class="nav-section-title">My Academics</div>
+          <a href="{% url 'attendance:my_attendance' %}" class="nav-item {% if request.resolver_match.app_name == 'attendance' %}active{% endif %}">
+            <i class="fa-solid fa-calendar-check"></i>
+            <span>My Attendance</span>
+          </a>
+          {% if request.user.student_profile %}
+            <a href="{% url 'students:report' pk=request.user.student_profile.pk %}" class="nav-item {% if request.resolver_match.url_name == 'report' %}active{% endif %}">
+              <i class="fa-solid fa-award"></i>
+              <span>Performance Report</span>
+            </a>
+          {% endif %}
+          <a href="{% url 'subjects:list' %}" class="nav-item {% if request.resolver_match.app_name == 'subjects' %}active{% endif %}">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Subjects</span>
+          </a>
+          <a href="{% url 'examinations:list' %}" class="nav-item {% if request.resolver_match.app_name == 'examinations' %}active{% endif %}">
+            <i class="fa-solid fa-file-signature"></i>
+            <span>Examinations</span>
+          </a>
+        {% endif %}
+
+        <div class="nav-section-title">Settings</div>
+        <a href="{% url 'accounts:profile' %}" class="nav-item {% if request.resolver_match.app_name == 'accounts' and request.resolver_match.url_name == 'profile' %}active{% endif %}">
+          <i class="fa-solid fa-user-circle"></i>
+          <span>My Profile</span>
+        </a>
+      </nav>
+
+      <!-- Sidebar Footer User Card -->
+      <div class="sidebar-footer">
+        <div class="user-snippet">
+          <div class="user-avatar">
+            {{ request.user.first_name|default:request.user.username|make_list|first|upper }}
+          </div>
+          <div class="user-meta">
+            <div class="user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+            <div class="user-role-badge">{{ request.user.role }}</div>
+          </div>
+          <a href="{% url 'accounts:logout' %}" class="logout-btn" title="Sign Out">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Container -->
+    <div class="app-main">
+      <!-- Top Navigation Bar -->
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <button class="mobile-toggle" id="mobileMenuToggle" aria-label="Toggle Navigation">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div>
+            <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+            <div class="breadcrumb-trail">
+              {% block breadcrumb %}
+                <span>EduTrack</span>
+                <i class="fa-solid fa-chevron-right fa-xs"></i>
+                <span>{{ request.resolver_match.app_name|title }}</span>
+              {% endblock %}
+            </div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="role-pill {{ request.user.role }}">{{ request.user.role }}</span>
+          {% block topbar_actions %}{% endblock %}
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <main class="page-container">
+        {% include 'partials/_messages.html' %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+
+  </div>
+  {% endblock full_content %}
+
+  <!-- Core JavaScript -->
+  <script src="{% static 'js/main.js' %}"></script>
+  <script src="{% static 'js/charts.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

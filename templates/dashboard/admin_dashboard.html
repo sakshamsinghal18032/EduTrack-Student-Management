@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Analytics Dashboard{% endblock %}
+{% block page_title %}Executive Analytics Dashboard{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Admin</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Dashboard</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  <div class="btn-group">
+    <a href="{% url 'students:create' %}" class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-user-plus"></i> New Student
+    </a>
+    <a href="{% url 'students:export_csv' %}" class="btn btn-outline btn-sm">
+      <i class="fa-solid fa-file-csv"></i> Export Data
+    </a>
+  </div>
+{% endblock %}
+
+{% block content %}
+<!-- 1. Stats Counter Widgets -->
+<div class="stats-grid">
+  <div class="stat-card teal">
+    <div class="stat-content">
+      <span class="stat-label">Total Students</span>
+      <span class="stat-value">{{ total_students }}</span>
+      <span class="stat-subtext"><i class="fa-solid fa-check-circle" style="color: var(--success);"></i> {{ active_students }} actively enrolled</span>
+    </div>
+    <div class="stat-icon teal">
+      <i class="fa-solid fa-user-graduate"></i>
+    </div>
+  </div>
+
+  <div class="stat-card navy">
+    <div class="stat-content">
+      <span class="stat-label">Faculty Staff</span>
+      <span class="stat-value">{{ total_faculty }}</span>
+      <span class="stat-subtext">Across 5 engineering disciplines</span>
+    </div>
+    <div class="stat-icon navy">
+      <i class="fa-solid fa-chalkboard-user"></i>
+    </div>
+  </div>
+
+  <div class="stat-card success">
+    <div class="stat-content">
+      <span class="stat-label">Active Subjects</span>
+      <span class="stat-value">{{ total_subjects }}</span>
+      <span class="stat-subtext">Curriculum courses</span>
+    </div>
+    <div class="stat-icon success">
+      <i class="fa-solid fa-book-bookmark"></i>
+    </div>
+  </div>
+
+  <div class="stat-card warning">
+    <div class="stat-content">
+      <span class="stat-label">System Examination Pass Rate</span>
+      <span class="stat-value">
+        {% if pass_count or fail_count %}
+          {% widthratio pass_count pass_count|add:fail_count 100 %}%
+        {% else %}
+          0%
+        {% endif %}
+      </span>
+      <span class="stat-subtext">{{ pass_count }} Passed / {{ fail_count }} Failed</span>
+    </div>
+    <div class="stat-icon warning">
+      <i class="fa-solid fa-award"></i>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Charts Row: Department Distribution (Bar) & Attendance Trend (Line) -->
+<div class="charts-grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fa-solid fa-chart-column"></i>
+        <span>Department-wise Student Enrollment</span>
+      </h3>
+      <span class="badge badge-teal">Live Database</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrapper">
+        <canvas id="deptChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fa-solid fa-chart-line"></i>
+        <span>Daily Attendance Trend (Last 14 Days)</span>
+      </h3>
+      <span class="badge badge-teal">Calculated %</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrapper">
+        <canvas id="attendanceTrendChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. Lower Row: Top 5 Performers & Pass/Fail Doughnut -->
+<div class="charts-grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fa-solid fa-trophy" style="color: #f59e0b;"></i>
+        <span>Top Academic Performers</span>
+      </h3>
+      <a href="{% url 'students:list' %}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Student</th>
+              <th>Dept</th>
+              <th>Overall %</th>
+              <th>GPA</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in top_performers %}
+              <tr>
+                <td>
+                  {% if forloop.counter == 1 %}
+                    <span class="badge" style="background: #fef3c7; color: #b45309; font-weight: 700;">🥇 #1</span>
+                  {% elif forloop.counter == 2 %}
+                    <span class="badge" style="background: #f1f5f9; color: #475569; font-weight: 700;">🥈 #2</span>
+                  {% elif forloop.counter == 3 %}
+                    <span class="badge" style="background: #ffedd5; color: #c2410c; font-weight: 700;">🥉 #3</span>
+                  {% else %}
+                    <span style="font-weight: 600; color: var(--gray-600); margin-left: 6px;">#{{ forloop.counter }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div style="font-weight: 600; color: var(--navy);">{{ item.student.get_full_name }}</div>
+                  <small style="color: var(--gray-500); font-family: monospace;">{{ item.student.enrollment_number }}</small>
+                </td>
+                <td>{{ item.student.department }}</td>
+                <td>
+                  <span class="badge badge-success">{{ item.overall_pct }}%</span>
+                </td>
+                <td><strong>{{ item.gpa }}</strong></td>
+                <td>
+                  <a href="{% url 'students:report' pk=item.student.pk %}" class="btn btn-outline btn-sm" title="Performance Report">
+                    <i class="fa-solid fa-chart-simple"></i>
+                  </a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="6" style="text-align: center; color: var(--gray-500); padding: 2rem;">No performance records available yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fa-solid fa-chart-pie"></i>
+        <span>Examination Pass / Fail Ratio</span>
+      </h3>
+      <span class="badge badge-navy">All Subjects</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrapper">
+        <canvas id="passFailChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    // 1. Department Distribution Bar Chart
+    const deptLabels = {{ dept_labels_json|safe }};
+    const deptData = {{ dept_data_json|safe }};
+    renderBarChart('deptChart', deptLabels, deptData, 'Students Enrolled');
+
+    // 2. Attendance Trend Line Chart
+    const trendLabels = {{ trend_labels_json|safe }};
+    const trendData = {{ trend_data_json|safe }};
+    renderLineChart('attendanceTrendChart', trendLabels, trendData, 'Attendance Rate %');
+
+    // 3. Pass/Fail Doughnut Chart
+    const passCount = {{ pass_count }};
+    const failCount = {{ fail_count }};
+    renderDoughnutChart('passFailChart', ['Passed', 'Failed'], [passCount, failCount], ['#10b981', '#ef4444']);
+  });
+</script>
+{% endblock %}

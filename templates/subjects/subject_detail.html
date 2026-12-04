@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ subject.code }} — {{ subject.name }}{% endblock %}
+{% block page_title %}{{ subject.code }}: {{ subject.name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <a href="{% url 'subjects:list' %}">Subjects</a>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>{{ subject.code }}</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  <div class="btn-group">
+    {% if request.user.role == 'faculty' and subject.faculty == request.user.faculty_profile or request.user.role == 'admin' %}
+      <a href="{% url 'attendance:mark' %}?subject={{ subject.pk }}" class="btn btn-primary btn-sm">
+        <i class="fa-solid fa-clipboard-check"></i> Mark Attendance
+      </a>
+      <a href="{% url 'examinations:create' %}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-plus"></i> Schedule Exam
+      </a>
+    {% endif %}
+    {% if request.user.role == 'admin' %}
+      <a href="{% url 'subjects:update' pk=subject.pk %}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-pen-to-square"></i> Edit
+      </a>
+      <a href="{% url 'subjects:delete' pk=subject.pk %}" class="btn btn-outline btn-sm" style="color: var(--danger);">
+        <i class="fa-solid fa-trash-can"></i> Delete
+      </a>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block content %}
+<!-- Subject Metric Cards -->
+<div class="stats-grid">
+  <div class="stat-card teal">
+    <div class="stat-content">
+      <span class="stat-label">Course Credits</span>
+      <span class="stat-value">{{ subject.credits }}</span>
+      <span class="stat-subtext">Semester {{ subject.semester }} • {{ subject.department }}</span>
+    </div>
+    <div class="stat-icon teal">
+      <i class="fa-solid fa-award"></i>
+    </div>
+  </div>
+
+  <div class="stat-card navy">
+    <div class="stat-content">
+      <span class="stat-label">Enrolled Students</span>
+      <span class="stat-value">{{ enrolled_count }}</span>
+      <span class="stat-subtext">Active student enrollments</span>
+    </div>
+    <div class="stat-icon navy">
+      <i class="fa-solid fa-users"></i>
+    </div>
+  </div>
+
+  <div class="stat-card success">
+    <div class="stat-content">
+      <span class="stat-label">Historical Class Average</span>
+      <span class="stat-value">{{ class_average }}%</span>
+      <span class="stat-subtext">Across evaluated examinations</span>
+    </div>
+    <div class="stat-icon success">
+      <i class="fa-solid fa-chart-simple"></i>
+    </div>
+  </div>
+
+  <div class="stat-card warning">
+    <div class="stat-content">
+      <span class="stat-label">Examinations Scheduled</span>
+      <span class="stat-value">{{ examinations.count }}</span>
+      <span class="stat-subtext">Midterms, quizzes, finals</span>
+    </div>
+    <div class="stat-icon warning">
+      <i class="fa-solid fa-file-signature"></i>
+    </div>
+  </div>
+</div>
+
+<!-- Instructor Card -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-chalkboard-user"></i>
+      <span>Course Instructor</span>
+    </h3>
+  </div>
+  <div class="card-body">
+    {% if subject.faculty %}
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <div class="user-avatar" style="width: 50px; height: 50px; font-size: 1.3rem;">
+            {{ subject.faculty.user.first_name|default:'F'|make_list|first|upper }}
+          </div>
+          <div>
+            <div style="font-weight: 700; color: var(--navy); font-size: 1.1rem;">{{ subject.faculty.get_full_name }}</div>
+            <div style="color: var(--gray-600); font-size: 0.88rem;">{{ subject.faculty.designation }} • {{ subject.faculty.qualification }}</div>
+            <div style="color: var(--teal); font-size: 0.82rem;">Specialization: {{ subject.faculty.specialization }}</div>
+          </div>
+        </div>
+        <div>
+          <a href="{% url 'faculty:detail' pk=subject.faculty.pk %}" class="btn btn-outline btn-sm">
+            <i class="fa-solid fa-user"></i> View Faculty Profile
+          </a>
+        </div>
+      </div>
+    {% else %}
+      <div style="color: var(--gray-500); font-style: italic;">No instructor currently assigned to this course.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Scheduled Examinations for this Subject -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-file-signature"></i>
+      <span>Course Examinations</span>
+    </h3>
+    {% if request.user.role == 'faculty' and subject.faculty == request.user.faculty_profile or request.user.role == 'admin' %}
+      <a href="{% url 'examinations:create' %}" class="btn btn-outline btn-sm">+ Add Exam</a>
+    {% endif %}
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Examination Name</th>
+            <th>Type</th>
+            <th>Date</th>
+            <th>Total Marks</th>
+            <th>Passing Marks</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for exam in examinations %}
+            <tr>
+              <td><strong>{{ exam.name }}</strong></td>
+              <td><span class="badge badge-secondary">{{ exam.exam_type }}</span></td>
+              <td>{{ exam.date|date:"M d, Y" }}</td>
+              <td>{{ exam.total_marks }}</td>
+              <td>{{ exam.passing_marks }}</td>
+              <td>
+                <div class="btn-group">
+                  <a href="{% url 'examinations:results' pk=exam.pk %}" class="btn btn-outline btn-sm" title="View Results">
+                    <i class="fa-solid fa-square-poll-vertical"></i> Results
+                  </a>
+                  {% if request.user.role == 'faculty' and subject.faculty == request.user.faculty_profile or request.user.role == 'admin' %}
+                    <a href="{% url 'examinations:marks_entry' pk=exam.pk %}" class="btn btn-primary btn-sm" title="Enter Marks">
+                      <i class="fa-solid fa-pen"></i> Marks
+                    </a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--gray-500); padding: 2rem;">No examinations have been scheduled for this course yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Enrolled Students Table -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-users"></i>
+      <span>Enrolled Students ({{ enrolled_count }})</span>
+    </h3>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Enrollment No</th>
+            <th>Student Name</th>
+            <th>Email</th>
+            <th>Semester</th>
+            <th>Subject Attendance %</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in enrolled_students %}
+            {% with att=s.get_attendance_percentage %}
+              <tr>
+                <td><strong>{{ s.enrollment_number }}</strong></td>
+                <td>{{ s.get_full_name }}</td>
+                <td>{{ s.user.email }}</td>
+                <td>Semester {{ s.current_semester }}</td>
+                <td>
+                  <span class="badge {% if att >= 75 %}badge-success{% elif att >= 60 %}badge-warning{% else %}badge-danger{% endif %}">
+                    {{ att }}%
+                  </span>
+                </td>
+                <td>
+                  <a href="{% url 'students:detail' pk=s.pk %}" class="btn btn-outline btn-sm">
+                    <i class="fa-solid fa-eye"></i> View Profile
+                  </a>
+                </td>
+              </tr>
+            {% endwith %}
+          {% empty %}
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--gray-500); padding: 2rem;">No students are currently enrolled in this subject.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

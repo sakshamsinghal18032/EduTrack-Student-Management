@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block title %}Faculty Directory{% endblock %}
+{% block page_title %}Faculty Directory{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Faculty</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Directory</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  {% if request.user.role == 'admin' %}
+    <a href="{% url 'faculty:create' %}" class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-user-plus"></i> Add Faculty
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Search & Filter Card -->
+<div class="filter-card">
+  <form method="GET" class="filter-form">
+    <div class="filter-group" style="flex: 2; min-width: 240px;">
+      <label class="form-label"><i class="fa-solid fa-magnifying-glass"></i> Search</label>
+      <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search by name, employee ID, specialization..." data-table-search="facultyTable">
+    </div>
+
+    <div class="filter-group">
+      <label class="form-label">Department</label>
+      <select name="department" class="form-select">
+        <option value="">-- All Departments --</option>
+        {% for dept in departments %}
+          <option value="{{ dept }}" {% if selected_department == dept %}selected{% endif %}>{{ dept }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="display: flex; gap: 0.5rem;">
+      <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-filter"></i> Filter
+      </button>
+      {% if search_query or selected_department %}
+        <a href="{% url 'faculty:list' %}" class="btn btn-outline" title="Reset Filters">
+          <i class="fa-solid fa-rotate-left"></i>
+        </a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<!-- Faculty Table Card -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-chalkboard-user"></i>
+      <span>Faculty Members ({{ total_count }})</span>
+    </h3>
+  </div>
+
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table table-striped" id="facultyTable">
+        <thead>
+          <tr>
+            <th>Employee ID</th>
+            <th>Name</th>
+            <th>Department</th>
+            <th>Designation</th>
+            <th>Specialization</th>
+            <th>Subjects</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in page_obj %}
+            <tr>
+              <td>
+                <a href="{% url 'faculty:detail' pk=f.pk %}" style="font-family: monospace; font-weight: 700;">
+                  {{ f.employee_id }}
+                </a>
+              </td>
+              <td>
+                <div style="font-weight: 600; color: var(--navy);">{{ f.get_full_name }}</div>
+                <small style="color: var(--gray-500);">{{ f.user.email }}</small>
+              </td>
+              <td><span class="badge badge-navy">{{ f.department }}</span></td>
+              <td>{{ f.designation }}</td>
+              <td><small>{{ f.specialization }}</small></td>
+              <td><span class="badge badge-teal">{{ f.assigned_subjects_count }} Courses</span></td>
+              <td>
+                <div class="btn-group">
+                  <a href="{% url 'faculty:detail' pk=f.pk %}" class="btn btn-outline btn-sm" title="View Profile">
+                    <i class="fa-solid fa-eye"></i>
+                  </a>
+                  {% if request.user.role == 'admin' %}
+                    <a href="{% url 'faculty:update' pk=f.pk %}" class="btn btn-outline btn-sm" title="Edit Faculty">
+                      <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                    <a href="{% url 'faculty:delete' pk=f.pk %}" class="btn btn-outline btn-sm" style="color: var(--danger);" title="Delete Faculty">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7" style="text-align: center; color: var(--gray-500); padding: 3rem;">
+                <i class="fa-solid fa-chalkboard fa-2x" style="margin-bottom: 0.75rem; color: var(--gray-300);"></i>
+                <div>No faculty members found.</div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% include 'partials/_pagination.html' %}
+  </div>
+</div>
+{% endblock %}

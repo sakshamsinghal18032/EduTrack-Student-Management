@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+
+{% block title %}Faculty Academic Dashboard{% endblock %}
+{% block page_title %}Faculty Portal — {{ faculty.get_full_name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Faculty</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Dashboard</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  <div class="btn-group">
+    <a href="{% url 'attendance:mark' %}" class="btn btn-primary btn-sm">
+      <i class="fa-solid fa-clipboard-check"></i> Mark Attendance
+    </a>
+    <a href="{% url 'examinations:create' %}" class="btn btn-outline btn-sm">
+      <i class="fa-solid fa-plus"></i> New Exam
+    </a>
+  </div>
+{% endblock %}
+
+{% block content %}
+<!-- Faculty Stat Widgets -->
+<div class="stats-grid">
+  <div class="stat-card teal">
+    <div class="stat-content">
+      <span class="stat-label">Assigned Subjects</span>
+      <span class="stat-value">{{ my_subjects.count }}</span>
+      <span class="stat-subtext">{{ faculty.department }} Dept</span>
+    </div>
+    <div class="stat-icon teal">
+      <i class="fa-solid fa-book-bookmark"></i>
+    </div>
+  </div>
+
+  <div class="stat-card navy">
+    <div class="stat-content">
+      <span class="stat-label">Total Students Taught</span>
+      <span class="stat-value">{{ total_students }}</span>
+      <span class="stat-subtext">Unique enrolled students</span>
+    </div>
+    <div class="stat-icon navy">
+      <i class="fa-solid fa-user-graduate"></i>
+    </div>
+  </div>
+
+  <div class="stat-card {% if today_pct >= 75 %}success{% elif today_pct >= 60 %}warning{% else %}danger{% endif %}">
+    <div class="stat-content">
+      <span class="stat-label">Today's Class Attendance</span>
+      <span class="stat-value">{% if today_total > 0 %}{{ today_pct }}%{% else %}N/A{% endif %}</span>
+      <span class="stat-subtext">
+        {% if today_total > 0 %}
+          {{ today_present }} Pres / {{ today_late }} Late / {{ today_absent }} Abs
+        {% else %}
+          No records yet today
+        {% endif %}
+      </span>
+    </div>
+    <div class="stat-icon {% if today_pct >= 75 %}success{% elif today_pct >= 60 %}warning{% else %}danger{% endif %}">
+      <i class="fa-solid fa-calendar-check"></i>
+    </div>
+  </div>
+
+  <div class="stat-card warning">
+    <div class="stat-content">
+      <span class="stat-label">Upcoming Assessments</span>
+      <span class="stat-value">{{ upcoming_exams.count }}</span>
+      <span class="stat-subtext">Scheduled examinations</span>
+    </div>
+    <div class="stat-icon warning">
+      <i class="fa-solid fa-file-pen"></i>
+    </div>
+  </div>
+</div>
+
+<div class="charts-grid-2">
+  <!-- Class Average Chart -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fa-solid fa-chart-column"></i>
+        <span>Subject Class Averages</span>
+      </h3>
+      <span class="badge badge-teal">Marks Avg</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrapper">
+        <canvas id="facultyAvgChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upcoming Exams Card -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fa-solid fa-clock"></i>
+        <span>Scheduled Examinations</span>
+      </h3>
+      <a href="{% url 'examinations:create' %}" class="btn btn-outline btn-sm">+ Add Exam</a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Exam Name</th>
+              <th>Subject</th>
+              <th>Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for exam in upcoming_exams %}
+              <tr>
+                <td><strong>{{ exam.name }}</strong></td>
+                <td><span class="badge badge-teal">{{ exam.subject.code }}</span></td>
+                <td>{{ exam.date|date:"M d, Y" }}</td>
+                <td>
+                  <a href="{% url 'examinations:marks_entry' pk=exam.pk %}" class="btn btn-primary btn-sm">
+                    <i class="fa-solid fa-pen-to-square"></i> Enter Marks
+                  </a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="4" style="text-align: center; color: var(--gray-500); padding: 2rem;">No upcoming exams scheduled.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- My Subjects Table -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-book-open"></i>
+      <span>My Assigned Courses</span>
+    </h3>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Course Code</th>
+            <th>Subject Name</th>
+            <th>Credits</th>
+            <th>Semester</th>
+            <th>Enrolled Students</th>
+            <th>Class Avg</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in my_subjects %}
+            <tr>
+              <td><strong>{{ s.code }}</strong></td>
+              <td>{{ s.name }}</td>
+              <td>{{ s.credits }}</td>
+              <td>Sem {{ s.semester }}</td>
+              <td><span class="badge badge-navy">{{ s.student_count }} Students</span></td>
+              <td><span class="badge badge-success">{{ s.get_class_average }}%</span></td>
+              <td>
+                <div class="btn-group">
+                  <a href="{% url 'attendance:mark' %}?subject={{ s.pk }}" class="btn btn-primary btn-sm" title="Mark Attendance">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                  </a>
+                  <a href="{% url 'subjects:detail' pk=s.pk %}" class="btn btn-outline btn-sm" title="View Subject">
+                    <i class="fa-solid fa-eye"></i>
+                  </a>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="7" style="text-align: center; color: var(--gray-500); padding: 2rem;">No subjects currently assigned.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const labels = {{ subject_names_json|safe }};
+    const averages = {{ subject_averages_json|safe }};
+    renderBarChart('facultyAvgChart', labels, averages, 'Class Average Marks');
+  });
+</script>
+{% endblock %}

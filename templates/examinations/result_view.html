@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+
+{% block title %}Results: {{ examination.name }}{% endblock %}
+{% block page_title %}Examination Analytics & Results{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <a href="{% url 'examinations:list' %}">Examinations</a>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Results</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  <div class="btn-group">
+    {% if request.user.role == 'faculty' and examination.subject.faculty == request.user.faculty_profile or request.user.role == 'admin' %}
+      <a href="{% url 'examinations:marks_entry' pk=examination.pk %}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-pen"></i> Edit Marks
+      </a>
+      <a href="{% url 'examinations:export_csv' %}?exam={{ examination.pk }}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-file-csv"></i> Export Results CSV
+      </a>
+    {% endif %}
+  </div>
+{% endblock %}
+
+{% block content %}
+<!-- Assessment Header -->
+<div class="card" style="background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%); color: #fff; border: none; margin-bottom: 2rem;">
+  <div class="card-body" style="padding: 1.75rem 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <span class="badge badge-teal" style="font-size: 0.8rem; margin-bottom: 0.5rem;">{{ examination.subject.code }} • {{ examination.exam_type }}</span>
+        <h2 style="color: #fff; font-size: 1.5rem; margin: 4px 0;">{{ examination.name }}</h2>
+        <div style="color: var(--gray-300); font-size: 0.9rem;">
+          Course: {{ examination.subject.name }} • Held on {{ examination.date|date:"F d, Y" }}
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 1rem; text-align: center;">
+        <div style="background: rgba(255,255,255,0.08); padding: 0.65rem 1.15rem; border-radius: var(--radius-md);">
+          <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--gray-400);">Max Marks</div>
+          <div style="font-size: 1.5rem; font-weight: 700; color: #fff;">{{ examination.total_marks }}</div>
+        </div>
+        <div style="background: rgba(255,255,255,0.08); padding: 0.65rem 1.15rem; border-radius: var(--radius-md);">
+          <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--gray-400);">Cutoff</div>
+          <div style="font-size: 1.5rem; font-weight: 700; color: var(--teal);">{{ examination.passing_marks }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Class Statistical Metrics -->
+<div class="stats-grid">
+  <div class="stat-card teal">
+    <div class="stat-content">
+      <span class="stat-label">Class Average</span>
+      <span class="stat-value">{{ stats.avg }}</span>
+      <span class="stat-subtext">Out of {{ examination.total_marks }} points</span>
+    </div>
+    <div class="stat-icon teal">
+      <i class="fa-solid fa-chart-simple"></i>
+    </div>
+  </div>
+
+  <div class="stat-card success">
+    <div class="stat-content">
+      <span class="stat-label">Highest Score</span>
+      <span class="stat-value">{{ stats.highest }}</span>
+      <span class="stat-subtext">Peak performance in cohort</span>
+    </div>
+    <div class="stat-icon success">
+      <i class="fa-solid fa-trophy"></i>
+    </div>
+  </div>
+
+  <div class="stat-card danger">
+    <div class="stat-content">
+      <span class="stat-label">Lowest Score</span>
+      <span class="stat-value">{{ stats.lowest }}</span>
+      <span class="stat-subtext">Minimum marks scored</span>
+    </div>
+    <div class="stat-icon danger">
+      <i class="fa-solid fa-arrow-down-short-wide"></i>
+    </div>
+  </div>
+
+  <div class="stat-card {% if stats.pass_pct >= 70 %}success{% elif stats.pass_pct >= 50 %}warning{% else %}danger{% endif %}">
+    <div class="stat-content">
+      <span class="stat-label">Pass Rate</span>
+      <span class="stat-value">{{ stats.pass_pct }}%</span>
+      <span class="stat-subtext">{{ stats.pass_count }} Passed / {{ stats.fail_count }} Failed</span>
+    </div>
+    <div class="stat-icon {% if stats.pass_pct >= 70 %}success{% elif stats.pass_pct >= 50 %}warning{% else %}danger{% endif %}">
+      <i class="fa-solid fa-percent"></i>
+    </div>
+  </div>
+</div>
+
+<!-- Grade Distribution Chart Card -->
+<div class="card" style="margin-bottom: 2rem;">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-chart-column"></i>
+      <span>Grade Distribution Curve</span>
+    </h3>
+    <span class="badge badge-teal">{{ stats.total_graded }} Graded</span>
+  </div>
+  <div class="card-body">
+    <div class="chart-wrapper" style="height: 260px;">
+      <canvas id="examGradeChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Ranked Results Table -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-ranking-star"></i>
+      <span>Cohort Rank Sheet</span>
+    </h3>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th style="width: 70px;">Rank</th>
+            <th>Enrollment No</th>
+            <th>Student Full Name</th>
+            <th>Marks Scored</th>
+            <th>Percentage</th>
+            <th>Grade</th>
+            <th>Result</th>
+            <th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in results %}
+            {% with mark=item.mark is_pass=item.is_pass %}
+              <tr>
+                <td>
+                  {% if item.rank == 1 %}
+                    <span class="badge" style="background: #fef3c7; color: #b45309; font-weight: 700;">🥇 1</span>
+                  {% elif item.rank == 2 %}
+                    <span class="badge" style="background: #f1f5f9; color: #475569; font-weight: 700;">🥈 2</span>
+                  {% elif item.rank == 3 %}
+                    <span class="badge" style="background: #ffedd5; color: #c2410c; font-weight: 700;">🥉 3</span>
+                  {% else %}
+                    <strong style="color: var(--gray-600); margin-left: 6px;">#{{ item.rank }}</strong>
+                  {% endif %}
+                </td>
+                <td>
+                  <strong style="font-family: monospace;">{{ mark.student.enrollment_number }}</strong>
+                </td>
+                <td>
+                  <div style="font-weight: 600; color: var(--navy);">{{ mark.student.get_full_name }}</div>
+                  <small style="color: var(--gray-500);">{{ mark.student.department }}</small>
+                </td>
+                <td>
+                  <span style="font-size: 1.05rem; font-weight: 700; color: var(--navy);">{{ mark.marks_obtained }}</span>
+                  <span style="color: var(--gray-500); font-size: 0.85rem;"> / {{ examination.total_marks }}</span>
+                </td>
+                <td><strong>{{ mark.percentage }}%</strong></td>
+                <td>
+                  <span class="badge badge-teal" style="font-weight: 700;">{{ mark.grade }}</span>
+                </td>
+                <td>
+                  {% if is_pass %}
+                    <span class="badge badge-success"><i class="fa-solid fa-check"></i> Passed</span>
+                  {% else %}
+                    <span class="badge badge-danger"><i class="fa-solid fa-xmark"></i> Failed</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <small style="color: var(--gray-600);">{{ mark.remarks|default:'—' }}</small>
+                </td>
+              </tr>
+            {% endwith %}
+          {% empty %}
+            <tr>
+              <td colspan="8" style="text-align: center; color: var(--gray-500); padding: 3rem;">
+                No marks have been recorded for this examination yet.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const gradeLabels = {{ grade_labels_json|safe }};
+    const gradeData = {{ grade_data_json|safe }};
+    renderBarChart('examGradeChart', gradeLabels, gradeData, 'Students with Grade');
+  });
+</script>
+{% endblock %}

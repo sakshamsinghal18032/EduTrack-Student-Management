@@ -1,0 +1,18 @@
+"""
+URL patterns for the students app.
+"""
+
+from django.urls import path
+from . import views
+
+app_name = 'students'
+
+urlpatterns = [
+    path('', views.student_list, name='list'),
+    path('create/', views.student_create, name='create'),
+    path('export/csv/', views.export_students_csv, name='export_csv'),
+    path('<int:pk>/', views.student_detail, name='detail'),
+    path('<int:pk>/edit/', views.student_update, name='update'),
+    path('<int:pk>/delete/', views.student_delete, name='delete'),
+    path('<int:pk>/report/', views.student_report, name='report'),
+]

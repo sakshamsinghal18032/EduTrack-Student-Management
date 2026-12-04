@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Academic Portal{% endblock %}
+{% block page_title %}Student Portal — {{ student.get_full_name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Student</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>Dashboard</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'students:report' pk=student.pk %}" class="btn btn-primary btn-sm">
+    <i class="fa-solid fa-file-invoice"></i> Full Report Card
+  </a>
+{% endblock %}
+
+{% block content %}
+<!-- Student Stat Widgets -->
+<div class="stats-grid">
+  <div class="stat-card {% if overall_attendance >= 75 %}success{% elif overall_attendance >= 60 %}warning{% else %}danger{% endif %}">
+    <div class="stat-content">
+      <span class="stat-label">Overall Attendance</span>
+      <span class="stat-value">{{ overall_attendance }}%</span>
+      <span class="stat-subtext">
+        {% if overall_attendance >= 75 %}
+          <i class="fa-solid fa-circle-check" style="color: var(--success);"></i> Good Standing (&ge;75%)
+        {% elif overall_attendance >= 60 %}
+          <i class="fa-solid fa-triangle-exclamation" style="color: var(--warning);"></i> Warning (60-74%)
+        {% else %}
+          <i class="fa-solid fa-circle-exclamation" style="color: var(--danger);"></i> Low Attendance (&lt;60%)
+        {% endif %}
+      </span>
+    </div>
+    <div class="stat-icon {% if overall_attendance >= 75 %}success{% elif overall_attendance >= 60 %}warning{% else %}danger{% endif %}">
+      <i class="fa-solid fa-calendar-check"></i>
+    </div>
+  </div>
+
+  <div class="stat-card teal">
+    <div class="stat-content">
+      <span class="stat-label">Cumulative GPA</span>
+      <span class="stat-value">{{ gpa }}</span>
+      <span class="stat-subtext">10.0 Scale (Weighted)</span>
+    </div>
+    <div class="stat-icon teal">
+      <i class="fa-solid fa-award"></i>
+    </div>
+  </div>
+
+  <div class="stat-card navy">
+    <div class="stat-content">
+      <span class="stat-label">Overall Marks %</span>
+      <span class="stat-value">{{ overall_percentage }}%</span>
+      <span class="stat-subtext">Across all completed exams</span>
+    </div>
+    <div class="stat-icon navy">
+      <i class="fa-solid fa-chart-line"></i>
+    </div>
+  </div>
+
+  <div class="stat-card warning">
+    <div class="stat-content">
+      <span class="stat-label">Enrolled Courses</span>
+      <span class="stat-value">{{ enrolled_count }}</span>
+      <span class="stat-subtext">{{ student.department }} • Sem {{ student.current_semester }}</span>
+    </div>
+    <div class="stat-icon warning">
+      <i class="fa-solid fa-book-open"></i>
+    </div>
+  </div>
+</div>
+
+<div class="charts-grid-2">
+  <!-- Subject-wise Performance Radar Chart -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fa-solid fa-bullseye"></i>
+        <span>Subject Mastery Radar</span>
+      </h3>
+      <span class="badge badge-teal">Marks Percentage</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrapper">
+        <canvas id="studentRadarChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Course Attendance Breakdown -->
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fa-solid fa-bars-progress"></i>
+        <span>Course Attendance Breakdown</span>
+      </h3>
+      <a href="{% url 'attendance:my_attendance' %}" class="btn btn-outline btn-sm">Details</a>
+    </div>
+    <div class="card-body">
+      {% for item in subject_attendance_list %}
+        <div style="margin-bottom: 1.15rem;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem; font-size: 0.88rem;">
+            <span style="font-weight: 600; color: var(--navy);">{{ item.subject.code }} — {{ item.subject.name }}</span>
+            <span style="font-weight: 700; color: {% if item.percentage >= 75 %}var(--success){% elif item.percentage >= 60 %}var(--warning){% else %}var(--danger){% endif %};">
+              {{ item.percentage }}%
+            </span>
+          </div>
+          <div class="progress">
+            <div class="progress-bar {% if item.percentage >= 75 %}success{% elif item.percentage >= 60 %}warning{% else %}danger{% endif %}" style="width: {{ item.percentage }}%;"></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--gray-500); margin-top: 2px;">
+            <span>{{ item.present }} Present • {{ item.late }} Late • {{ item.absent }} Absent</span>
+            <span>{{ item.total }} Total Classes</span>
+          </div>
+        </div>
+      {% empty %}
+        <p style="color: var(--gray-500); text-align: center; padding: 2rem;">No courses currently enrolled.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Recent Marks Table -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-square-poll-vertical"></i>
+      <span>Recent Examination Scores</span>
+    </h3>
+    <a href="{% url 'students:report' pk=student.pk %}" class="btn btn-outline btn-sm">Full Academic History</a>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Course</th>
+            <th>Examination</th>
+            <th>Type</th>
+            <th>Date</th>
+            <th>Score</th>
+            <th>Percentage</th>
+            <th>Grade</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for mark in recent_marks %}
+            <tr>
+              <td><strong>{{ mark.examination.subject.code }}</strong></td>
+              <td>{{ mark.examination.name }}</td>
+              <td><span class="badge badge-secondary">{{ mark.examination.exam_type }}</span></td>
+              <td>{{ mark.examination.date|date:"M d, Y" }}</td>
+              <td><strong>{{ mark.marks_obtained }}</strong> / {{ mark.examination.total_marks }}</td>
+              <td>{{ mark.percentage }}%</td>
+              <td><span class="badge badge-teal">{{ mark.grade }}</span></td>
+              <td>
+                {% if mark.is_pass %}
+                  <span class="badge badge-success">Passed</span>
+                {% else %}
+                  <span class="badge badge-danger">Failed</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="8" style="text-align: center; color: var(--gray-500); padding: 2rem;">No examination results published yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const radarLabels = {{ radar_labels_json|safe }};
+    const radarData = {{ radar_data_json|safe }};
+    renderRadarChart('studentRadarChart', radarLabels, radarData, 'Average Score %');
+  });
+</script>
+{% endblock %}

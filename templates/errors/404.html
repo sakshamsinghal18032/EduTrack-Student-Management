@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Page Not Found (404){% endblock %}
+
+{% block full_content %}
+<div class="login-body">
+  <div class="error-page-container" style="background: #fff; border-radius: var(--radius-xl); max-width: 500px; box-shadow: var(--shadow-xl);">
+    <div class="error-code">404</div>
+    <h2 style="font-size: 1.5rem; margin-top: 1rem; color: var(--navy);">Page Not Found</h2>
+    <p style="color: var(--gray-600); margin: 0.75rem 0 1.75rem; font-size: 0.95rem;">
+      The requested URL was not found on this server. It might have been moved or deleted.
+    </p>
+    <a href="{% url 'dashboard:dashboard' %}" class="btn btn-primary">
+      <i class="fa-solid fa-house"></i> Return to Dashboard
+    </a>
+  </div>
+</div>
+{% endblock %}

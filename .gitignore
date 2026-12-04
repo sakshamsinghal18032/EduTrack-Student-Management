@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Environment Variables
+.env
+
+# SQLite Database (optional - excluded in git repositories)
+# db.sqlite3
+
+# IDE & OS
+.DS_Store
+Thumbs.db
+*.sublime-workspace
+*.sublime-project
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Test / Coverage reports
+.coverage
+htmlcov/
+.pytest_cache/

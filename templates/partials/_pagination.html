@@ -1,0 +1,47 @@
+{% if page_obj and page_obj.has_other_pages %}
+  <div class="pagination-wrapper">
+    <div>
+      Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+      ({{ page_obj.paginator.count }} total records)
+    </div>
+    <ul class="pagination">
+      {% if page_obj.has_previous %}
+        <li>
+          <a href="?page=1{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_department %}&department={{ selected_department }}{% endif %}{% if selected_semester %}&semester={{ selected_semester }}{% endif %}{% if selected_subject %}&subject={{ selected_subject }}{% endif %}" class="page-link" title="First Page">
+            <i class="fa-solid fa-angles-left fa-xs"></i>
+          </a>
+        </li>
+        <li>
+          <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_department %}&department={{ selected_department }}{% endif %}{% if selected_semester %}&semester={{ selected_semester }}{% endif %}{% if selected_subject %}&subject={{ selected_subject }}{% endif %}" class="page-link" title="Previous Page">
+            <i class="fa-solid fa-chevron-left fa-xs"></i>
+          </a>
+        </li>
+      {% endif %}
+
+      {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
+          <li><span class="page-link active">{{ num }}</span></li>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+          <li>
+            <a href="?page={{ num }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_department %}&department={{ selected_department }}{% endif %}{% if selected_semester %}&semester={{ selected_semester }}{% endif %}{% if selected_subject %}&subject={{ selected_subject }}{% endif %}" class="page-link">
+              {{ num }}
+            </a>
+          </li>
+        {% endif %}
+      {% endfor %}
+
+      {% if page_obj.has_next %}
+        <li>
+          <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_department %}&department={{ selected_department }}{% endif %}{% if selected_semester %}&semester={{ selected_semester }}{% endif %}{% if selected_subject %}&subject={{ selected_subject }}{% endif %}" class="page-link" title="Next Page">
+            <i class="fa-solid fa-chevron-right fa-xs"></i>
+          </a>
+        </li>
+        <li>
+          <a href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_department %}&department={{ selected_department }}{% endif %}{% if selected_semester %}&semester={{ selected_semester }}{% endif %}{% if selected_subject %}&subject={{ selected_subject }}{% endif %}" class="page-link" title="Last Page">
+            <i class="fa-solid fa-angles-right fa-xs"></i>
+          </a>
+        </li>
+      {% endif %}
+    </ul>
+  </div>
+{% endif %}

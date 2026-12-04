@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <a href="{% url 'faculty:list' %}">Faculty</a>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>{% if is_edit %}Edit{% else %}New{% endif %}</span>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 860px; margin: 0 auto;">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <i class="fa-solid fa-chalkboard-user"></i>
+        <span>{{ title }}</span>
+      </h3>
+      <a href="{% url 'faculty:list' %}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-arrow-left"></i> Back to Directory
+      </a>
+    </div>
+
+    <div class="card-body">
+      <form method="POST" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">
+            {% for error in form.non_field_errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% if not is_edit %}
+          <h4 style="font-size: 1.05rem; color: var(--navy); margin-bottom: 1.25rem; border-bottom: 1px solid var(--gray-200); padding-bottom: 0.5rem;">
+            <i class="fa-solid fa-key" style="color: var(--teal); margin-right: 6px;"></i> System Account Credentials
+          </h4>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="{{ form.username.id_for_label }}">Username *</label>
+              {{ form.username }}
+              {% if form.username.errors %}<div class="form-error">{{ form.username.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="{{ form.password.id_for_label }}">Temporary Password *</label>
+              {{ form.password }}
+              {% if form.password.errors %}<div class="form-error">{{ form.password.errors.0 }}</div>{% endif %}
+            </div>
+          </div>
+        {% endif %}
+
+        <h4 style="font-size: 1.05rem; color: var(--navy); margin: 1.5rem 0 1.25rem; border-bottom: 1px solid var(--gray-200); padding-bottom: 0.5rem;">
+          <i class="fa-solid fa-id-card" style="color: var(--teal); margin-right: 6px;"></i> Personal Information
+        </h4>
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.first_name.id_for_label }}">First Name *</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}<div class="form-error">{{ form.first_name.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.last_name.id_for_label }}">Last Name *</label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}<div class="form-error">{{ form.last_name.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.email.id_for_label }}">Email Address *</label>
+            {{ form.email }}
+            {% if form.email.errors %}<div class="form-error">{{ form.email.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <h4 style="font-size: 1.05rem; color: var(--navy); margin: 1.5rem 0 1.25rem; border-bottom: 1px solid var(--gray-200); padding-bottom: 0.5rem;">
+          <i class="fa-solid fa-briefcase" style="color: var(--teal); margin-right: 6px;"></i> Academic & Professional Credentials
+        </h4>
+        <div class="form-grid-3">
+          {% if not is_edit %}
+            <div class="form-group">
+              <label class="form-label" for="{{ form.employee_id.id_for_label }}">Employee ID *</label>
+              {{ form.employee_id }}
+              {% if form.employee_id.errors %}<div class="form-error">{{ form.employee_id.errors.0 }}</div>{% endif %}
+              <div class="form-text">e.g. FAC20230001 (Starts with "FAC" + 4-10 digits)</div>
+            </div>
+          {% endif %}
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.department.id_for_label }}">Department *</label>
+            {{ form.department }}
+            {% if form.department.errors %}<div class="form-error">{{ form.department.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.designation.id_for_label }}">Designation *</label>
+            {{ form.designation }}
+            {% if form.designation.errors %}<div class="form-error">{{ form.designation.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.phone.id_for_label }}">Phone Number *</label>
+            {{ form.phone }}
+            {% if form.phone.errors %}<div class="form-error">{{ form.phone.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.date_of_joining.id_for_label }}">Date of Joining *</label>
+            {{ form.date_of_joining }}
+            {% if form.date_of_joining.errors %}<div class="form-error">{{ form.date_of_joining.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.qualification.id_for_label }}">Highest Qualification *</label>
+            {{ form.qualification }}
+            {% if form.qualification.errors %}<div class="form-error">{{ form.qualification.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.specialization.id_for_label }}">Area of Specialization *</label>
+          {{ form.specialization }}
+          {% if form.specialization.errors %}<div class="form-error">{{ form.specialization.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 2rem; border-top: 1px solid var(--gray-200); padding-top: 1.25rem;">
+          <a href="{% url 'faculty:list' %}" class="btn btn-outline">
+            <i class="fa-solid fa-xmark"></i> Cancel
+          </a>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-check"></i> {% if is_edit %}Save Changes{% else %}Register Faculty{% endif %}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

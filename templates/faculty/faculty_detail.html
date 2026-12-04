@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}Faculty: {{ faculty.get_full_name }}{% endblock %}
+{% block page_title %}{{ faculty.get_full_name }}{% endblock %}
+
+{% block breadcrumb %}
+  <span>EduTrack</span>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <a href="{% url 'faculty:list' %}">Faculty</a>
+  <i class="fa-solid fa-chevron-right fa-xs"></i>
+  <span>{{ faculty.employee_id }}</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  {% if request.user.role == 'admin' %}
+    <div class="btn-group">
+      <a href="{% url 'faculty:update' pk=faculty.pk %}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-pen-to-square"></i> Edit
+      </a>
+      <a href="{% url 'faculty:delete' pk=faculty.pk %}" class="btn btn-outline btn-sm" style="color: var(--danger);">
+        <i class="fa-solid fa-trash-can"></i> Delete
+      </a>
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+  <div class="stat-card teal">
+    <div class="stat-content">
+      <span class="stat-label">Assigned Courses</span>
+      <span class="stat-value">{{ subjects.count }}</span>
+      <span class="stat-subtext">{{ faculty.department }}</span>
+    </div>
+    <div class="stat-icon teal">
+      <i class="fa-solid fa-book-bookmark"></i>
+    </div>
+  </div>
+
+  <div class="stat-card navy">
+    <div class="stat-content">
+      <span class="stat-label">Total Students Under Instruction</span>
+      <span class="stat-value">{{ total_students }}</span>
+      <span class="stat-subtext">Across all active batches</span>
+    </div>
+    <div class="stat-icon navy">
+      <i class="fa-solid fa-user-graduate"></i>
+    </div>
+  </div>
+
+  <div class="stat-card success">
+    <div class="stat-content">
+      <span class="stat-label">Tenure at Institute</span>
+      <span class="stat-value">{{ faculty.date_of_joining|date:"Y" }}</span>
+      <span class="stat-subtext">Joined {{ faculty.date_of_joining|date:"M d, Y" }}</span>
+    </div>
+    <div class="stat-icon success">
+      <i class="fa-solid fa-calendar-days"></i>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-id-badge"></i>
+      <span>Faculty Information</span>
+    </h3>
+    <span class="badge badge-teal" style="font-family: monospace;">{{ faculty.employee_id }}</span>
+  </div>
+  <div class="card-body">
+    <div class="form-grid-3">
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Full Name</label>
+        <div style="font-weight: 600; color: var(--navy); font-size: 1.05rem;">{{ faculty.get_full_name }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Email Address</label>
+        <div style="font-weight: 500;">{{ faculty.user.email }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Phone</label>
+        <div style="font-weight: 500;">{{ faculty.phone }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Department</label>
+        <div><span class="badge badge-navy">{{ faculty.department }}</span></div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Designation</label>
+        <div style="font-weight: 600;">{{ faculty.designation }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Date of Joining</label>
+        <div style="font-weight: 500;">{{ faculty.date_of_joining|date:"F d, Y" }}</div>
+      </div>
+      <div>
+        <label class="form-label" style="color: var(--gray-500);">Highest Qualification</label>
+        <div style="font-weight: 500;">{{ faculty.qualification }}</div>
+      </div>
+      <div style="grid-column: span 2;">
+        <label class="form-label" style="color: var(--gray-500);">Specialization</label>
+        <div style="font-weight: 500;">{{ faculty.specialization }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Assigned Courses -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <i class="fa-solid fa-chalkboard"></i>
+      <span>Courses Taught by {{ faculty.get_full_name }}</span>
+    </h3>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="table table-striped">
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Course Name</th>
+            <th>Credits</th>
+            <th>Semester</th>
+            <th>Enrolled Students</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in subjects %}
+            <tr>
+              <td><strong>{{ s.code }}</strong></td>
+              <td>{{ s.name }}</td>
+              <td>{{ s.credits }}</td>
+              <td>Sem {{ s.semester }}</td>
+              <td><span class="badge badge-navy">{{ s.student_count }} Students</span></td>
+              <td>
+                <div class="btn-group">
+                  <a href="{% url 'attendance:mark' %}?subject={{ s.pk }}" class="btn btn-primary btn-sm" title="Mark Attendance">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                  </a>
+                  <a href="{% url 'subjects:detail' pk=s.pk %}" class="btn btn-outline btn-sm">
+                    <i class="fa-solid fa-eye"></i> Details
+                  </a>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--gray-500); padding: 2rem;">No courses currently assigned to this faculty member.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
